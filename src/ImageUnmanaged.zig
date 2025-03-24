@@ -305,6 +305,75 @@ pub fn convertNoFree(self: *ImageUnmanaged, allocator: std.mem.Allocator, destin
     self.pixels = new_pixels;
 }
 
+pub fn at(self: *ImageUnmanaged, row: usize, col: usize) usize {
+    return row * self.width + col;
+}
+
+pub fn rotate90(self: *ImageUnmanaged, allocator: std.mem.Allocator) !void {
+    var new = ImageUnmanaged{
+        .width = self.height,
+        .height = self.width,
+        .pixels = try self.pixels.clone(allocator),
+    };
+
+    for (0..self.height) |row| {
+        for (0..self.width) |col| {
+            const from = self.at(row, col);
+            const to = new.at(col, row);
+
+            switch (self.pixels) {
+                .invalid => {},
+                .indexed1 => new.pixels.indexed1.indices[to] = self.pixels.indexed1.indices[from],
+                .indexed2 => new.pixels.indexed2.indices[to] = self.pixels.indexed2.indices[from],
+                .indexed4 => new.pixels.indexed4.indices[to] = self.pixels.indexed4.indices[from],
+                .indexed8 => new.pixels.indexed8.indices[to] = self.pixels.indexed8.indices[from],
+                .indexed16 => new.pixels.indexed16.indices[to] = self.pixels.indexed16.indices[from],
+                .grayscale1 => new.pixels.grayscale1[to] = self.pixels.grayscale1[from],
+                .grayscale2 => new.pixels.grayscale2[to] = self.pixels.grayscale2[from],
+                .grayscale4 => new.pixels.grayscale4[to] = self.pixels.grayscale4[from],
+                .grayscale8 => new.pixels.grayscale8[to] = self.pixels.grayscale8[from],
+                .grayscale8Alpha => new.pixels.grayscale8Alpha[to] = self.pixels.grayscale8Alpha[from],
+                .grayscale16 => new.pixels.grayscale16[to] = self.pixels.grayscale16[from],
+                .grayscale16Alpha => new.pixels.grayscale16Alpha[to] = self.pixels.grayscale16Alpha[from],
+                .rgb24 => new.pixels.rgb24[to] = self.pixels.rgb24[from],
+                .rgba32 => new.pixels.rgba32[to] = self.pixels.rgba32[from],
+                .rgb332 => new.pixels.rgb332[to] = self.pixels.rgb332[from],
+                .rgb565 => new.pixels.rgb565[to] = self.pixels.rgb565[from],
+                .rgb555 => new.pixels.rgb555[to] = self.pixels.rgb555[from],
+                .bgr555 => new.pixels.bgr555[to] = self.pixels.bgr555[from],
+                .bgr24 => new.pixels.bgr24[to] = self.pixels.bgr24[from],
+                .bgra32 => new.pixels.bgra32[to] = self.pixels.bgra32[from],
+                .rgb48 => new.pixels.rgb48[to] = self.pixels.rgb48[from],
+                .rgba64 => new.pixels.rgba64[to] = self.pixels.rgba64[from],
+                .float32 => new.pixels.float32[to] = self.pixels.float32[from],
+            }
+        }
+    }
+
+    self.deinit(allocator);
+    self.* = new;
+}
+
+pub fn flipLeftRight(self: *ImageUnmanaged) void {
+    for (0..self.height) |row| {
+        for (0..self.width / 2) |col| {
+            const from = self.at(row, col);
+            const to = self.at(row, self.width - col - 1);
+            self.pixels.swap(from, to);
+        }
+    }
+}
+
+pub fn flipTopBottom(self: *ImageUnmanaged) void {
+    for (0..self.height / 2) |row| {
+        for (0..self.width) |col| {
+            const from = self.at(row, col);
+            const to = self.at(self.height - row - 1, col);
+            self.pixels.swap(from, to);
+        }
+    }
+}
+
 /// Iterate the pixel in pixel-format agnostic way. In the case of an animation, it returns an iterator for the first frame. The iterator is read-only.
 pub fn iterator(self: *const ImageUnmanaged) color.PixelStorageIterator {
     return color.PixelStorageIterator.init(&self.pixels);

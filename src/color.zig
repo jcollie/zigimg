@@ -489,6 +489,13 @@ pub fn IndexedStorage(comptime T: type) type {
             return initPaletteSize(allocator, pixel_count, PaletteSize);
         }
 
+        pub fn clone(self: Self, allocator: Allocator) !Self {
+            return .{
+                .palette = try allocator.dupe(Rgba32, self.palette),
+                .indices = try allocator.dupe(T, self.indices),
+            };
+        }
+
         pub fn initPaletteSize(allocator: Allocator, pixel_count: usize, palette_size: usize) !Self {
             std.debug.assert(palette_size <= PaletteSize);
 
@@ -813,6 +820,131 @@ pub const PixelStorage = union(PixelFormat) {
         };
     }
 
+    pub fn clone(self: PixelStorage, allocator: Allocator) !PixelStorage {
+        return switch (self) {
+            .invalid => {
+                return .{
+                    .invalid = void{},
+                };
+            },
+            .indexed1 => |data| {
+                return .{
+                    .indexed1 = try data.clone(allocator),
+                };
+            },
+            .indexed2 => |data| {
+                return .{
+                    .indexed2 = try data.clone(allocator),
+                };
+            },
+            .indexed4 => |data| {
+                return .{
+                    .indexed4 = try data.clone(allocator),
+                };
+            },
+            .indexed8 => |data| {
+                return .{
+                    .indexed8 = try data.clone(allocator),
+                };
+            },
+            .indexed16 => |data| {
+                return .{
+                    .indexed16 = try data.clone(allocator),
+                };
+            },
+            .grayscale1 => |data| {
+                return .{
+                    .grayscale1 = try allocator.dupe(Grayscale1, data),
+                };
+            },
+            .grayscale2 => |data| {
+                return .{
+                    .grayscale2 = try allocator.dupe(Grayscale2, data),
+                };
+            },
+            .grayscale4 => |data| {
+                return .{
+                    .grayscale4 = try allocator.dupe(Grayscale4, data),
+                };
+            },
+            .grayscale8 => |data| {
+                return .{
+                    .grayscale8 = try allocator.dupe(Grayscale8, data),
+                };
+            },
+            .grayscale8Alpha => |data| {
+                return .{
+                    .grayscale8Alpha = try allocator.dupe(Grayscale8Alpha, data),
+                };
+            },
+            .grayscale16 => |data| {
+                return .{
+                    .grayscale16 = try allocator.dupe(Grayscale16, data),
+                };
+            },
+            .grayscale16Alpha => |data| {
+                return .{
+                    .grayscale16Alpha = try allocator.dupe(Grayscale16Alpha, data),
+                };
+            },
+            .rgb24 => |data| {
+                return .{
+                    .rgb24 = try allocator.dupe(Rgb24, data),
+                };
+            },
+            .rgba32 => |data| {
+                return .{
+                    .rgba32 = try allocator.dupe(Rgba32, data),
+                };
+            },
+            .rgb332 => |data| {
+                return .{
+                    .rgb332 = try allocator.dupe(Rgb332, data),
+                };
+            },
+            .rgb565 => |data| {
+                return .{
+                    .rgb565 = try allocator.dupe(Rgb565, data),
+                };
+            },
+            .rgb555 => |data| {
+                return .{
+                    .rgb555 = try allocator.dupe(Rgb555, data),
+                };
+            },
+            .bgr555 => |data| {
+                return .{
+                    .bgr555 = try allocator.dupe(Bgr555, data),
+                };
+            },
+            .bgr24 => |data| {
+                return .{
+                    .bgr24 = try allocator.dupe(Bgr24, data),
+                };
+            },
+            .bgra32 => |data| {
+                return .{
+                    .bgra32 = try allocator.dupe(Bgra32, data),
+                };
+            },
+            .rgb48 => |data| {
+                return .{
+                    .rgb48 = try allocator.dupe(Rgb48, data),
+                };
+            },
+            .rgba64 => |data| {
+                return .{
+                    .rgba64 = try allocator.dupe(Rgba64, data),
+                };
+            },
+            .float32 => |data| {
+                return .{
+                    .float32 = try allocator.dupe(Colorf32, data),
+                };
+            },
+        };
+    }
+
     pub fn deinit(self: PixelStorage, allocator: Allocator) void {
         switch (self) {
             .invalid => {},
@@ -991,6 +1123,35 @@ pub const PixelStorage = union(PixelFormat) {
             .rgba64 => |data| .{ .rgba64 = data[begin..end] },
             .float32 => |data| .{ .float32 = data[begin..end] },
         };
+    }
+
+    pub fn swap(self: PixelStorage, a: usize, b: usize) void {
+        switch (self) {
+            .invalid => {},
+            .indexed1 => |data| std.mem.swap(u1, &data.indices[a], &data.indices[b]),
+            .indexed2 => |data| std.mem.swap(u2, &data.indices[a], &data.indices[b]),
+            .indexed4 => |data| std.mem.swap(u4, &data.indices[a], &data.indices[b]),
+            .indexed8 => |data| std.mem.swap(u8, &data.indices[a], &data.indices[b]),
+            .indexed16 => |data| std.mem.swap(u16, &data.indices[a], &data.indices[b]),
+            .grayscale1 => |data| std.mem.swap(Grayscale1, &data[a], &data[b]),
+            .grayscale2 => |data| std.mem.swap(Grayscale2, &data[a], &data[b]),
+            .grayscale4 => |data| std.mem.swap(Grayscale4, &data[a], &data[b]),
+            .grayscale8 => |data| std.mem.swap(Grayscale8, &data[a], &data[b]),
+            .grayscale8Alpha => |data| std.mem.swap(Grayscale8Alpha, &data[a], &data[b]),
+            .grayscale16 => |data| std.mem.swap(Grayscale16, &data[a], &data[b]),
+            .grayscale16Alpha => |data| std.mem.swap(Grayscale16Alpha, &data[a], &data[b]),
+            .rgb24 => |data| std.mem.swap(Rgb24, &data[a], &data[b]),
+            .rgba32 => |data| std.mem.swap(Rgba32, &data[a], &data[b]),
+            .rgb332 => |data| std.mem.swap(Rgb332, &data[a], &data[b]),
+            .rgb565 => |data| std.mem.swap(Rgb565, &data[a], &data[b]),
+            .rgb555 => |data| std.mem.swap(Rgb555, &data[a], &data[b]),
+            .bgr555 => |data| std.mem.swap(Bgr555, &data[a], &data[b]),
+            .bgr24 => |data| std.mem.swap(Bgr24, &data[a], &data[b]),
+            .bgra32 => |data| std.mem.swap(Bgra32, &data[a], &data[b]),
+            .rgb48 => |data| std.mem.swap(Rgb48, &data[a], &data[b]),
+            .rgba64 => |data| std.mem.swap(Rgba64, &data[a], &data[b]),
+            .float32 => |data| std.mem.swap(Colorf32, &data[a], &data[b]),
+        }
     }
 };
 
