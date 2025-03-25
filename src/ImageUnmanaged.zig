@@ -209,6 +209,14 @@ pub fn create(allocator: std.mem.Allocator, width: usize, height: usize, pixel_f
     return result;
 }
 
+pub fn clone(self: ImageUnmanaged, allocator: std.mem.Allocator) !ImageUnmanaged {
+    return .{
+        .width = self.width,
+        .height = self.height,
+        .pixels = try self.pixels.clone(allocator),
+    };
+}
+
 /// Return the pixel format of the image
 pub fn pixelFormat(self: ImageUnmanaged) PixelFormat {
     return std.meta.activeTag(self.pixels);
